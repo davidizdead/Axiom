@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AlgoSeal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f5f3ff;
+  --bg2:       #ede9fe;
+  --bg3:       #ddd6fe;
+  --surface:   rgba(255,255,255,0.72);
+  --surface2:  rgba(255,255,255,0.55);
+  --surface3:  rgba(255,255,255,0.38);
+  --border:    rgba(139,92,246,0.12);
+  --border2:   rgba(139,92,246,0.22);
+  --border3:   rgba(139,92,246,0.35);
+  --p1:        #7c3aed;
+  --p2:        #6d28d9;
+  --p3:        #5b21b6;
+  --p4:        #8b5cf6;
+  --p5:        #a78bfa;
+  --p6:        #c4b5fd;
+  --p7:        #ede9fe;
+  --accent:    #7c3aed;
+  --blue:      #3b82f6;
+  --teal:      #0d9488;
+  --green:     #059669;
+  --pink:      #db2777;
+  --orange:    #d97706;
+  --text:      #1e1b4b;
+  --text2:     #4c1d95;
+  --text3:     #7c3aed;
+  --text4:     #a78bfa;
+  --text5:     #c4b5fd;
+  --glow:      rgba(124,58,237,0.18);
+  --glow2:     rgba(124,58,237,0.08);
+  --shadow:    0 8px 32px rgba(109,40,217,0.12);
+  --shadow2:   0 2px 12px rgba(109,40,217,0.08);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; }
+body {
+  font-family:'Sora',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── ANIMATED BG ── */
+.bg-mesh {
+  position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+}
+.bg-blob {
+  position:absolute; border-radius:50%; filter:blur(100px); opacity:0.5;
+  animation:blobDrift ease-in-out infinite;
+}
+.blob1 { width:600px;height:600px;background:radial-gradient(circle,rgba(167,139,250,0.4),transparent 65%);top:-200px;left:-200px;animation-duration:24s; }
+.blob2 { width:500px;height:500px;background:radial-gradient(circle,rgba(196,181,253,0.3),transparent 65%);bottom:-150px;right:-150px;animation-duration:30s;animation-direction:reverse; }
+.blob3 { width:350px;height:350px;background:radial-gradient(circle,rgba(221,214,254,0.5),transparent 65%);top:40%;left:40%;animation-duration:20s;animation-delay:-8s; }
+.blob4 { width:250px;height:250px;background:radial-gradient(circle,rgba(139,92,246,0.15),transparent 65%);top:10%;right:20%;animation-duration:26s;animation-delay:-5s; }
+
+@keyframes blobDrift {
+  0%,100% { transform:translate(0,0) scale(1); }
+  25%    { transform:translate(40px,30px) scale(1.05); }
+  50%    { transform:translate(20px,60px) scale(0.96); }
+  75%    { transform:translate(-25px,20px) scale(1.03); }
+}
+
+/* ── SPLASH SCREEN ── */
+.splash {
+  position:fixed; inset:0; z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(145deg,#f5f3ff,#ede9fe,#ddd6fe);
+  transition:opacity 0.8s cubic-bezier(0.4,0,0.2,1), visibility 0.8s;
+}
+.splash.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+
+.splash-inner {
+  display:flex; flex-direction:column; align-items:center; gap:0;
+  max-width:340px; width:90%; text-align:center;
+  animation:splashIn 0.9s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes splashIn {
+  from { opacity:0; transform:translateY(30px) scale(0.94); }
+  to   { opacity:1; transform:translateY(0)    scale(1);    }
+}
+
+.splash-seal {
+  width:80px; height:80px;
+  background:linear-gradient(145deg,var(--p1),var(--p4));
+  border-radius:26px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:20px;
+  box-shadow:0 16px 48px rgba(124,58,237,0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+  position:relative; overflow:hidden;
+  animation:sealFloat 3s ease-in-out infinite;
+}
+.splash-seal::after {
+  content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%;
+  background:conic-gradient(transparent 0deg,rgba(255,255,255,0.15) 60deg,transparent 120deg);
+  animation:sealSpin 4s linear infinite;
+}
+@keyframes sealFloat { 0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)} }
+@keyframes sealSpin  { from{transform:rotate(0deg)}to{transform:rotate(360deg)} }
+
+.splash-seal svg { width:38px;height:38px;position:relative;z-index:1; }
+
+.splash-name {
+  font-size:28px; font-weight:700; letter-spacing:-0.8px;
+  background:linear-gradient(135deg,var(--p2),var(--p5));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  margin-bottom:4px;
+}
+.splash-model {
+  font-size:11px; font-weight:400; letter-spacing:0.2em; text-transform:uppercase;
+  color:var(--p4); margin-bottom:28px;
+}
+
+.splash-divider {
+  width:48px; height:1px;
+  background:linear-gradient(90deg,transparent,var(--p5),transparent);
+  margin-bottom:24px;
+}
+
+.splash-notice {
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:18px;
+  padding:20px 22px;
+  backdrop-filter:blur(20px);
+  box-shadow:var(--shadow);
+  margin-bottom:28px;
+  text-align:left;
+}
+.splash-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(124,58,237,0.1); border:1px solid var(--border3);
+  border-radius:99px; padding:4px 10px;
+  font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase;
+  color:var(--p2); margin-bottom:12px;
+}
+.splash-badge-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:var(--orange); box-shadow:0 0 6px var(--orange);
+  animation:breathe 2s ease infinite;
+}
+@keyframes breathe { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+.splash-notice p {
+  font-size:12.5px; color:var(--text2); line-height:1.75; font-weight:300;
+  margin-bottom:10px;
+}
+.splash-notice p:last-child { margin-bottom:0; }
+
+.splash-chapters {
+  display:flex; flex-wrap:wrap; gap:5px; margin-top:12px;
+}
+.splash-chapter {
+  background:rgba(124,58,237,0.07);
+  border:1px solid var(--border2);
+  border-radius:99px; padding:3px 10px;
+  font-size:10.5px; color:var(--p2); font-weight:500;
+}
+
+.splash-btn {
+  width:100%; padding:14px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  border:none; border-radius:14px; color:#fff;
+  font-family:'Sora',sans-serif; font-size:14px; font-weight:600;
+  cursor:pointer; letter-spacing:-0.2px;
+  box-shadow:0 8px 28px rgba(124,58,237,0.4),inset 0 1px 0 rgba(255,255,255,0.2);
+  transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.splash-btn:active { transform:scale(0.97); }
+
+/* ── MAIN LAYOUT ── */
+.app {
+  position:relative; z-index:1;
+  height:100vh; display:flex;
+  max-width:900px; margin:0 auto;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width:72px; flex-shrink:0;
+  display:flex; flex-direction:column; align-items:center;
+  padding:18px 0 20px;
+  gap:6px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  backdrop-filter:blur(32px);
+  -webkit-backdrop-filter:blur(32px);
+  box-shadow:2px 0 20px rgba(109,40,217,0.06);
+}
+
+.sidebar-logo {
+  width:40px; height:40px;
+  background:linear-gradient(145deg,var(--p1),var(--p4));
+  border-radius:13px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:10px;
+  box-shadow:0 4px 16px rgba(124,58,237,0.35),inset 0 1px 0 rgba(255,255,255,0.35);
+  position:relative; overflow:hidden; flex-shrink:0;
+}
+.sidebar-logo::after {
+  content:''; position:absolute; top:0; left:-100%; width:60%; height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);
+  animation:shim 4s ease infinite;
+}
+@keyframes shim { 0%{left:-100%}100%{left:200%} }
+.sidebar-logo svg { width:20px;height:20px;position:relative;z-index:1; }
+
+.sidebar-spacer { flex:1; }
+
+.sb-btn {
+  width:52px;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:8px 4px;
+  border-radius:13px; cursor:pointer;
+  transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  border:1px solid transparent;
+  position:relative;
+}
+.sb-btn:active,.sb-btn.active {
+  background:rgba(124,58,237,0.1);
+  border-color:var(--border2);
+  box-shadow:0 0 16px rgba(124,58,237,0.1);
+}
+.sb-btn svg {
+  width:20px; height:20px;
+  color:var(--p4); transition:color 0.3s ease;
+}
+.sb-btn.active svg { color:var(--p1); }
+.sb-btn span {
+  font-size:8.5px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase;
+  color:var(--text4); transition:color 0.3s;
+}
+.sb-btn.active span { color:var(--p2); }
+.sb-btn:active svg { color:var(--p1); }
+
+/* ── MAIN AREA ── */
+.main {
+  flex:1; display:flex; flex-direction:column; overflow:hidden;
+  min-width:0;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  padding:14px 18px 0;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-shrink:0;
+}
+.topbar-title {
+  display:flex; flex-direction:column;
+}
+.topbar-name {
+  font-size:18px; font-weight:700; letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--p2),var(--p5));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.topbar-sub {
+  font-size:10px; color:var(--text4); font-weight:400; letter-spacing:0.06em;
+  text-transform:uppercase; margin-top:1px;
+}
+.topbar-pill {
+  display:flex; align-items:center; gap:5px;
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:99px; padding:5px 12px;
+  font-size:10px; font-weight:500; color:var(--p2);
+  backdrop-filter:blur(16px);
+  box-shadow:var(--shadow2);
+}
+.topbar-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:var(--green); box-shadow:0 0 7px var(--green);
+  animation:breathe 2.5s ease infinite;
+}
+
+/* ── CHAT ── */
+.chat {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:14px 18px 8px;
+  display:flex; flex-direction:column; gap:16px;
+  scroll-behavior:smooth; -webkit-overflow-scrolling:touch;
+}
+.chat::-webkit-scrollbar { width:0; }
+
+/* ── WELCOME ── */
+.welcome {
+  margin:auto 0; padding:30px 0; text-align:center;
+  animation:iosIn 0.7s cubic-bezier(0.4,0,0.2,1) both;
+}
+.w-icon {
+  width:70px; height:70px; margin:0 auto 18px;
+  background:linear-gradient(145deg,var(--p1),var(--p4));
+  border-radius:22px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 12px 40px rgba(124,58,237,0.3),inset 0 1px 0 rgba(255,255,255,0.4);
+  animation:iconFloat 5s ease-in-out infinite;
+}
+.w-icon svg { width:32px; height:32px; }
+@keyframes iconFloat { 0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)} }
+
+.welcome h1 {
+  font-size:20px; font-weight:700; letter-spacing:-0.5px; margin-bottom:7px;
+  background:linear-gradient(135deg,var(--p2),var(--p4));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.welcome p { font-size:12px; color:var(--text4); line-height:1.8; margin-bottom:22px; font-weight:300; }
+
+.chips { display:flex; flex-wrap:wrap; gap:7px; justify-content:center; }
+.chip {
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:99px; padding:7px 14px;
+  font-size:11.5px; color:var(--p2); cursor:pointer;
+  backdrop-filter:blur(20px); box-shadow:var(--shadow2);
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  user-select:none; font-family:'Sora',sans-serif; font-weight:400;
+}
+.chip:active {
+  background:rgba(124,58,237,0.12); border-color:var(--border3);
+  box-shadow:0 0 20px rgba(124,58,237,0.2);
+  transform:scale(0.95);
+}
+
+/* ── MESSAGES ── */
+.msg-wrap {
+  display:flex; flex-direction:column; gap:3px;
+  animation:iosIn 0.5s cubic-bezier(0.4,0,0.2,1) both;
+}
+.msg-wrap.user  { align-items:flex-end; }
+.msg-wrap.bot   { align-items:flex-start; }
+
+.msg-label {
+  font-size:9px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase;
+  color:var(--text5); padding:0 5px;
+}
+
+.bubble {
+  border-radius:20px; padding:13px 17px;
+  font-size:13.5px; line-height:1.7;
+  position:relative; overflow:hidden;
+}
+.bubble::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6),transparent);
+}
+
+.msg-wrap.user .bubble {
+  background:linear-gradient(145deg,var(--p1),var(--p3));
+  color:#fff; max-width:80%;
+  border-bottom-right-radius:5px;
+  box-shadow:0 6px 24px rgba(124,58,237,0.35),inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.msg-wrap.bot .bubble {
+  background:var(--surface); border:1px solid var(--border2);
+  border-bottom-left-radius:5px; width:100%; max-width:100%;
+  backdrop-filter:blur(32px); -webkit-backdrop-filter:blur(32px);
+  box-shadow:0 6px 28px rgba(109,40,217,0.08),inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
+/* ── RESULT SECTIONS ── */
+.rs { margin:10px 0 2px; }
+.rs:first-child { margin-top:0; }
+
+.sec-hdr {
+  display:flex; align-items:center; gap:7px; margin-bottom:8px;
+  font-size:9px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase;
+  color:var(--text4);
+}
+.sec-dot {
+  width:6px; height:6px; border-radius:50%; flex-shrink:0;
+  box-shadow:0 0 8px currentColor;
+}
+
+.formula-card {
+  background:linear-gradient(145deg,rgba(124,58,237,0.06),rgba(124,58,237,0.02));
+  border:1px solid var(--border2); border-left:2px solid var(--p1);
+  border-radius:0 13px 13px 0; padding:12px 15px;
+  font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--p2); line-height:1.85;
+}
+.formula-sub {
+  display:block; font-family:'Sora',sans-serif; font-size:10.5px;
+  color:var(--text4); margin-top:4px; font-weight:300;
+}
+
+.steps-list { display:flex; flex-direction:column; gap:5px; }
+.step {
+  display:flex; gap:10px; align-items:flex-start;
+  padding:9px 12px;
+  background:rgba(124,58,237,0.04); border:1px solid var(--border);
+  border-radius:12px; font-size:12.5px; line-height:1.7;
+  backdrop-filter:blur(8px);
+}
+.step-n {
+  width:19px; height:19px; border-radius:50%;
+  background:rgba(124,58,237,0.1); border:1px solid var(--border2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:700; color:var(--p1);
+  flex-shrink:0; font-family:'JetBrains Mono',monospace; margin-top:2px;
+}
+.step-body { color:var(--text2); flex:1; font-weight:300; }
+.step-body code {
+  font-family:'JetBrains Mono',monospace; font-size:11.5px;
+  color:var(--p2); background:rgba(124,58,237,0.08);
+  padding:1px 6px; border-radius:5px;
+}
+
+.ans-card {
+  background:linear-gradient(145deg,rgba(5,150,105,0.07),rgba(5,150,105,0.02));
+  border:1px solid rgba(5,150,105,0.2); border-radius:14px;
+  padding:13px 16px; display:flex; align-items:center; gap:12px;
+  box-shadow:0 4px 20px rgba(5,150,105,0.08);
+}
+.ans-check {
+  width:30px; height:30px; border-radius:50%;
+  background:rgba(5,150,105,0.1); border:1px solid rgba(5,150,105,0.25);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; flex-shrink:0; box-shadow:0 0 12px rgba(5,150,105,0.2);
+  color:var(--green);
+}
+.ans-label { font-size:9px; color:var(--green); font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:3px; }
+.ans-val { font-family:'JetBrains Mono',monospace; font-size:14px; color:var(--text); font-weight:500; letter-spacing:-0.3px; }
+
+.divider { height:1px; background:linear-gradient(90deg,transparent,var(--border2),transparent); margin:11px 0; }
+
+.tbl { width:100%; border-collapse:collapse; font-size:11px; font-family:'JetBrains Mono',monospace; margin:6px 0; }
+.tbl th { background:rgba(124,58,237,0.08); color:var(--p2); padding:5px 8px; text-align:center; border:1px solid var(--border2); font-size:10px; letter-spacing:0.05em; }
+.tbl td { padding:4px 8px; text-align:center; border:1px solid var(--border); color:var(--text2); }
+.tbl tr:nth-child(even) td { background:rgba(124,58,237,0.03); }
+
+/* ── THINKING ── */
+.thinking-wrap { animation:iosIn 0.5s cubic-bezier(0.4,0,0.2,1) both; }
+.thinking {
+  display:inline-flex; align-items:center; gap:10px;
+  padding:12px 18px;
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:18px; border-bottom-left-radius:5px;
+  backdrop-filter:blur(32px);
+  box-shadow:0 4px 20px rgba(109,40,217,0.08);
+}
+.t-dots { display:flex; gap:5px; }
+.t-dot {
+  width:7px; height:7px; border-radius:50%;
+  animation:iosBouce 1.6s cubic-bezier(0.4,0,0.2,1) infinite;
+}
+.t-dot:nth-child(1) { background:var(--p1); box-shadow:0 0 8px var(--p1); }
+.t-dot:nth-child(2) { background:var(--blue); box-shadow:0 0 8px rgba(59,130,246,0.6); animation-delay:0.2s; }
+.t-dot:nth-child(3) { background:var(--pink); box-shadow:0 0 8px rgba(219,39,119,0.6); animation-delay:0.4s; }
+@keyframes iosBouce { 0%,60%,100%{transform:translateY(0) scale(1)} 30%{transform:translateY(-8px) scale(1.2)} }
+.t-text { font-size:11.5px; color:var(--text4); font-weight:300; }
+
+/* ── INPUT ── */
+.input-area { flex-shrink:0; padding:8px 16px 22px; position:relative; }
+.input-area::before {
+  content:''; position:absolute; top:-48px; left:0; right:0; height:48px;
+  background:linear-gradient(to top,var(--bg),transparent); pointer-events:none;
+}
+.input-glass {
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:22px; padding:5px 5px 5px 17px;
+  display:flex; align-items:flex-end; gap:8px;
+  backdrop-filter:blur(32px); -webkit-backdrop-filter:blur(32px);
+  box-shadow:0 8px 32px rgba(109,40,217,0.1),inset 0 1px 0 rgba(255,255,255,0.8);
+  transition:border-color 0.4s cubic-bezier(0.4,0,0.2,1),box-shadow 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.input-glass:focus-within {
+  border-color:var(--border3);
+  box-shadow:0 8px 32px rgba(109,40,217,0.15),0 0 0 4px rgba(124,58,237,0.07),inset 0 1px 0 rgba(255,255,255,0.8);
+}
+textarea {
+  flex:1; background:transparent; border:none; outline:none;
+  color:var(--text); font-family:'Sora',sans-serif;
+  font-size:13.5px; font-weight:300; line-height:1.6;
+  resize:none; max-height:130px; min-height:42px; padding:11px 0;
+}
+textarea::placeholder { color:var(--text5); }
+.send-btn {
+  width:40px; height:40px; border-radius:14px;
+  background:linear-gradient(145deg,var(--p1),var(--p3));
+  border:none; color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0;
+  transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 4px 16px rgba(124,58,237,0.4),inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.send-btn:active { transform:scale(0.87) rotate(-10deg); }
+.send-btn:disabled { opacity:0.35; transform:none; cursor:not-allowed; }
+.send-btn svg { width:16px; height:16px; }
+
+/* ── PANELS (right drawer) ── */
+.panel-overlay {
+  position:fixed; inset:0; z-index:50;
+  opacity:0; visibility:hidden;
+  transition:opacity 0.4s cubic-bezier(0.4,0,0.2,1),visibility 0.4s;
+}
+.panel-overlay.open { opacity:1; visibility:visible; }
+.panel-backdrop {
+  position:absolute; inset:0; background:rgba(109,40,217,0.08);
+  backdrop-filter:blur(4px);
+}
+.panel {
+  position:absolute; top:0; right:0; bottom:0; width:min(340px,88vw);
+  background:linear-gradient(160deg,rgba(255,255,255,0.96),rgba(237,233,254,0.98));
+  border-left:1px solid var(--border2);
+  backdrop-filter:blur(40px); -webkit-backdrop-filter:blur(40px);
+  box-shadow:-12px 0 48px rgba(109,40,217,0.12);
+  display:flex; flex-direction:column;
+  transform:translateX(100%);
+  transition:transform 0.45s cubic-bezier(0.4,0,0.2,1);
+}
+.panel-overlay.open .panel { transform:translateX(0); }
+
+.panel-handle {
+  width:32px; height:3px; background:var(--border3);
+  border-radius:99px; margin:12px auto 0;
+}
+.panel-header {
+  padding:14px 18px 12px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.panel-title { font-size:15px; font-weight:700; letter-spacing:-0.3px; color:var(--text); flex:1; }
+.panel-search {
+  flex:1; background:rgba(124,58,237,0.06);
+  border:1px solid var(--border2); border-radius:99px;
+  padding:6px 14px; display:flex; align-items:center; gap:7px;
+}
+.panel-search svg { width:13px;height:13px;color:var(--text4);flex-shrink:0; }
+.panel-search input {
+  background:transparent; border:none; outline:none;
+  color:var(--text); font-family:'Sora',sans-serif; font-size:12px; width:100%;
+}
+.panel-search input::placeholder { color:var(--text5); }
+.panel-close {
+  width:28px; height:28px; border-radius:8px;
+  background:rgba(124,58,237,0.08); border:1px solid var(--border2);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0; color:var(--p2); font-size:12px;
+  transition:all 0.3s;
+}
+.panel-close:active { background:rgba(124,58,237,0.16); transform:scale(0.92); }
+
+.panel-body { overflow-y:auto; padding:12px 16px 28px; flex:1; }
+.panel-body::-webkit-scrollbar { width:0; }
+
+/* FORMAT items */
+.fmt-cat { margin-bottom:18px; }
+.fmt-cat-title {
+  font-size:9.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase;
+  color:var(--p1); margin-bottom:8px;
+  display:flex; align-items:center; gap:8px;
+}
+.fmt-cat-title::after { content:''; flex:1; height:1px; background:var(--border2); }
+.fmt-grid { display:flex; flex-direction:column; gap:5px; }
+.fmt-item {
+  background:rgba(124,58,237,0.04); border:1px solid var(--border);
+  border-radius:12px; padding:10px 13px; cursor:pointer;
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.fmt-item:active {
+  background:rgba(124,58,237,0.1); border-color:var(--border3);
+  transform:scale(0.98);
+  box-shadow:0 4px 16px rgba(124,58,237,0.12);
+}
+.fmt-name { font-size:12px; font-weight:500; color:var(--text); margin-bottom:3px; }
+.fmt-ex {
+  font-family:'JetBrains Mono',monospace; font-size:10.5px;
+  color:var(--text4); line-height:1.6; white-space:pre-wrap;
+}
+
+/* FORMULA items */
+.formula-section { margin-bottom:16px; }
+.formula-section-title {
+  font-size:9.5px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase;
+  color:var(--teal); margin-bottom:8px;
+  display:flex; align-items:center; gap:8px;
+}
+.formula-section-title::after { content:''; flex:1; height:1px; background:rgba(13,148,136,0.15); }
+.formula-entry {
+  background:rgba(13,148,136,0.04); border:1px solid rgba(13,148,136,0.14);
+  border-left:2px solid var(--teal);
+  border-radius:0 11px 11px 0; padding:9px 12px; margin-bottom:5px;
+}
+.formula-entry-name { font-size:11.5px; font-weight:500; color:var(--text); margin-bottom:3px; }
+.formula-entry-expr {
+  font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--teal); line-height:1.7;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes iosIn {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.sec-reveal {
+  opacity:0; transform:translateY(8px);
+  transition:opacity 0.5s cubic-bezier(0.4,0,0.2,1), transform 0.55s cubic-bezier(0.4,0,0.2,1);
+}
+.sec-reveal.show { opacity:1; transform:translateY(0); }
+
+.scroll-end { height:4px; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<!-- ── BG ── -->
+<div class="bg-mesh">
+  <div class="bg-blob blob1"></div>
+  <div class="bg-blob blob2"></div>
+  <div class="bg-blob blob3"></div>
+  <div class="bg-blob blob4"></div>
+</div>
+
+<!-- ── SPLASH ── -->
+<div class="splash" id="splash">
+  <div class="splash-inner">
+    <div class="splash-seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/>
+        <path d="M8 12l3 3 5-5"/>
+      </svg>
+    </div>
+    <div class="splash-name">AlgoSeal</div>
+    <div class="splash-model">Axiom-1 · Beta</div>
+    <div class="splash-divider"></div>
+    <div class="splash-notice">
+      <div class="splash-badge"><div class="splash-badge-dot"></div>Beta Version</div>
+      <p>This is the beta version made by <strong>AlgoSeal</strong> which uses the <strong>Axiom-1 beta</strong> model made by AlgoSeal.</p>
+      <p>This model and the whole site runs completely <strong>offline</strong> with no internet required after first load. The following chapters are covered:</p>
+      <div class="splash-chapters">
+        <div class="splash-chapter">Integral Calculus</div>
+        <div class="splash-chapter">Coordinate Geometry</div>
+        <div class="splash-chapter">Matrices &amp; Determinants</div>
+        <div class="splash-chapter">Statistics</div>
+        <div class="splash-chapter">Algebra</div>
+        <div class="splash-chapter">Trigonometry</div>
+        <div class="splash-chapter">Finance Math</div>
+      </div>
+    </div>
+    <button class="splash-btn" onclick="dismissSplash()">Enter AlgoSeal →</button>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/>
+        <path d="M8 12l3 3 5-5"/>
+      </svg>
+    </div>
+
+    <div class="sb-btn" onclick="openPanel('formats')" id="sbFormats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+        <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+      </svg>
+      <span>Formats</span>
+    </div>
+
+    <div class="sb-btn" onclick="openPanel('formulas')" id="sbFormulas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19l4-8 4 4 4-6 4 10"/><circle cx="4" cy="19" r="1"/><circle cx="20" cy="9" r="1"/>
+      </svg>
+      <span>Formula+</span>
+    </div>
+
+    <div class="sb-btn" onclick="clearChat()" id="sbClear">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>
+      </svg>
+      <span>Clear</span>
+    </div>
+
+    <div class="sidebar-spacer"></div>
+
+    <div class="sb-btn" onclick="openPanel('about')" id="sbAbout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>About</span>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">
+        <div class="topbar-name">AlgoSeal</div>
+        <div class="topbar-sub">Axiom-1 · MATH Engine</div>
+      </div>
+      <div class="topbar-pill">
+        <div class="topbar-dot"></div>
+        Offline - Integrated
+      </div>
+    </div>
+
+    <div class="chat" id="chat">
+      <div class="welcome" id="welcome">
+        <div class="w-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19l4-8 4 4 4-6 4 10"/>
+          </svg>
+        </div>
+        <h1>Chill And Math</h1>
+        <p>Accurate · Light · Fast<br>Tap the sidebar to browse 60+ Pre-written formats &amp; all formulas.</p>
+        <div class="chips">
+          <div class="chip" onclick="useChip(this)">Mean of 3, 5, 8, 2, 9</div>
+          <div class="chip" onclick="useChip(this)">Standard deviation
+Class: 0-10, 10-20, 20-30
+Frequency: 5, 8, 7</div>
+          <div class="chip" onclick="useChip(this)">Solve x² + 5x + 6 = 0</div>
+          <div class="chip" onclick="useChip(this)">Matrix multiply
+[1,2;3,4] × [5,6;7,8]</div>
+          <div class="chip" onclick="useChip(this)">Distance between (1,2) and (4,6)</div>
+          <div class="chip" onclick="useChip(this)">Determinant of [3,8;4,6]</div>
+        </div>
+      </div>
+      <div class="scroll-end" id="scrollEnd"></div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-glass">
+        <textarea id="inp" placeholder="Ask any math question..." rows="1"
+          onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PANELS ── -->
+<div class="panel-overlay" id="panelOverlay" onclick="closePanelOnBackdrop(event)">
+  <div class="panel-backdrop"></div>
+  <div class="panel" id="panel">
+    <div class="panel-handle"></div>
+    <div class="panel-header" id="panelHeader"></div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<script>
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+function dismissSplash() {
+  document.getElementById('splash').classList.add('hidden');
+}
+
+// ── FORMATS DATA ──────────────────────────────────────────────────────────────
+const FORMATS = [
+  { cat:'➕ Basic Arithmetic', items:[
+    { name:'Addition',           ex:'Add\n2 + 9' },
+    { name:'Subtraction',        ex:'Subtract\n15 - 7' },
+    { name:'Multiplication',     ex:'Multiply\n5 × 9' },
+    { name:'Division',           ex:'Divide\n36 / 4' },
+    { name:'Power / Exponent',   ex:'Power\n2 ^ 10' },
+    { name:'Square Root',        ex:'Square root of 169' },
+    { name:'BODMAS Expression',  ex:'What is (3 + 5) × 2 - 4 / 2' },
+    { name:'Percentage of',      ex:'15% of 240' },
+    { name:'Percentage Change',  ex:'Percentage change from 80 to 100' },
+  ]},
+  { cat:'📊 Central Tendency', items:[
+    { name:'Mean — Simple',              ex:'Mean\n3, 5, 8, 2, 9' },
+    { name:'Mean — Frequency',           ex:'Mean\nValues: 10, 20, 30\nFrequency: 3, 5, 2' },
+    { name:'Mean — Class Interval',      ex:'Mean\nClass: 0-10, 10-20, 20-30, 30-40\nFrequency: 5, 8, 7, 4' },
+    { name:'Median — Simple',            ex:'Median\n10, 3, 7, 1, 9, 4' },
+    { name:'Median — Frequency',         ex:'Median\nValues: 10, 20, 30, 40\nFrequency: 2, 5, 6, 3' },
+    { name:'Median — Class Interval',    ex:'Median\nClass: 0-10, 10-20, 20-30, 30-40\nFrequency: 4, 8, 10, 6' },
+    { name:'Mode — Simple',              ex:'Mode\n3, 5, 2, 9, 2, 6, 5, 2' },
+    { name:'Mode — Frequency',           ex:'Mode\nValues: 10, 20, 30\nFrequency: 3, 7, 2' },
+    { name:'Mode — Class Interval',      ex:'Mode\nClass: 0-10, 10-20, 20-30\nFrequency: 5, 12, 7' },
+  ]},
+  { cat:'📉 Dispersion', items:[
+    { name:'Range',                           ex:'Range\n4, 7, 2, 9, 1, 6' },
+    { name:'Mean Deviation — Simple',         ex:'Mean deviation\n2, 4, 6, 8, 10' },
+    { name:'Mean Deviation — Frequency',      ex:'Mean deviation\nValues: 5, 10, 15, 20\nFrequency: 3, 4, 2, 1' },
+    { name:'Mean Deviation — Class Interval', ex:'Mean deviation\nClass: 0-10, 10-20, 20-30\nFrequency: 4, 6, 5' },
+    { name:'Std Deviation — Simple',          ex:'Standard deviation\n4, 7, 13, 2, 1' },
+    { name:'Std Deviation — Frequency',       ex:'Standard deviation\nValues: 10, 20, 30, 40\nFrequency: 3, 5, 4, 2' },
+    { name:'Std Deviation — Class Interval',  ex:'Standard deviation\nClass: 0-10, 10-20, 20-30, 30-40\nFrequency: 5, 8, 7, 4' },
+    { name:'Variance — Simple',               ex:'Variance\n2, 4, 4, 4, 5, 5, 7, 9' },
+    { name:'Variance — Frequency',            ex:'Variance\nValues: 5, 10, 15\nFrequency: 2, 3, 5' },
+    { name:'Variance — Class Interval',       ex:'Variance\nClass: 10-20, 20-30, 30-40\nFrequency: 4, 7, 3' },
+  ]},
+  { cat:'🔢 Matrices & Determinants', items:[
+    { name:'Matrix Addition',      ex:'Matrix add\n[1,2;3,4] + [5,6;7,8]' },
+    { name:'Matrix Subtraction',   ex:'Matrix subtract\n[5,6;7,8] - [1,2;3,4]' },
+    { name:'Matrix Multiplication',ex:'Matrix multiply\n[1,2;3,4] × [5,6;7,8]' },
+    { name:'Scalar Multiplication',ex:'Scalar multiply\n3 × [1,2;3,4]' },
+    { name:'Transpose',            ex:'Transpose\n[1,2,3;4,5,6]' },
+    { name:'Determinant 2×2',      ex:'Determinant of [3,8;4,6]' },
+    { name:'Determinant 3×3',      ex:'Determinant of [1,2,3;4,5,6;7,8,9]' },
+    { name:'Inverse of Matrix',    ex:'Inverse of [4,7;2,6]' },
+  ]},
+  { cat:'📐 Algebra & Equations', items:[
+    { name:'Linear Equation',        ex:'Solve\n2x + 5 = 15' },
+    { name:'Quadratic Equation',     ex:'Solve\nx² + 5x + 6 = 0' },
+    { name:'Simultaneous Equations', ex:'Simultaneous\n2x + y = 7\nx - y = 2' },
+  ]},
+  { cat:'📏 Coordinate Geometry', items:[
+    { name:'Distance Between Points',    ex:'Distance between (1,2) and (4,6)' },
+    { name:'Midpoint',                   ex:'Midpoint of (2,4) and (8,10)' },
+    { name:'Slope of Line',              ex:'Slope of line through (1,2) and (4,8)' },
+    { name:'Equation of Line (2 pts)',   ex:'Line through (1,2) and (3,6)' },
+    { name:'Angle Between Lines',        ex:'Angle between lines\nm1: 2\nm2: -0.5' },
+    { name:'Perpendicular Distance',     ex:'Perpendicular distance from (3,4) to 3x + 4y - 5 = 0' },
+    { name:'Circle — Centre & Radius',   ex:'Circle\nCentre: (3, -2)\nRadius: 5' },
+    { name:'Circle — Diameter Endpoints',ex:'Circle with diameter\n(1,2) and (5,6)' },
+  ]},
+  { cat:'∫ Calculus', items:[
+    { name:'Derivative',          ex:'Derivative of x^3 + 2x^2 - 5x' },
+    { name:'Definite Integral',   ex:'Definite integral from 0 to 2\nx^2 + 3x' },
+    { name:'Indefinite Integral', ex:'Integrate\nx^3 + 2x^2 - x + 5' },
+  ]},
+  { cat:'📐 Trigonometry', items:[
+    { name:'Sin / Cos / Tan',  ex:'Sin of 30 degrees' },
+    { name:'Inverse Trig',     ex:'Arcsin of 0.5 in degrees' },
+    { name:'Trig Expression',  ex:'What is sin(45) + cos(45)' },
+  ]},
+  { cat:'💰 Finance & Other', items:[
+    { name:'Simple Interest',    ex:'Simple interest\nPrincipal: 5000\nRate: 8%\nTime: 3 years' },
+    { name:'Compound Interest',  ex:'Compound interest\nPrincipal: 10000\nRate: 10%\nTime: 2 years\nPeriods: 1' },
+    { name:'Profit & Loss',      ex:'Profit\nCost: 400\nSelling: 500' },
+    { name:'Ratio',              ex:'Ratio of 15 to 25' },
+    { name:'HCF / GCD',          ex:'HCF of 48 and 18' },
+    { name:'LCM',                ex:'LCM of 12 and 18' },
+    { name:'Factorial',          ex:'Factorial of 6' },
+    { name:'Permutation',        ex:'P(8, 3)' },
+    { name:'Combination',        ex:'C(10, 4)' },
+  ]},
+];
+
+// ── FORMULAS DATA ─────────────────────────────────────────────────────────────
+const FORMULAS = [
+  { section:'Statistics — Central Tendency', entries:[
+    { name:'Mean (Simple)',          expr:'x̄ = Σx ÷ n' },
+    { name:'Mean (Frequency)',       expr:'x̄ = Σfx ÷ Σf' },
+    { name:'Mean (Grouped)',         expr:'x̄ = Σfx ÷ N  (x = midpoint)' },
+    { name:'Median (Odd)',           expr:'Median = ((n+1)/2)th value after sorting' },
+    { name:'Median (Even)',          expr:'Median = average of (n/2)th and (n/2+1)th values' },
+    { name:'Median (Grouped)',       expr:'M = L + ((N/2 − F) ÷ f) × h' },
+    { name:'Mode (Grouped)',         expr:'Mo = L + ((f₁−f₀) ÷ (2f₁−f₀−f₂)) × h' },
+  ]},
+  { section:'Statistics — Dispersion', entries:[
+    { name:'Range',                  expr:'Range = Max − Min' },
+    { name:'Mean Deviation',         expr:'MD = Σ|x−x̄| ÷ n' },
+    { name:'Mean Deviation (Freq)',  expr:'MD = Σf|x−x̄| ÷ N' },
+    { name:'Variance (Population)',  expr:'σ² = Σ(x−x̄)² ÷ n' },
+    { name:'Std Deviation',          expr:'σ = √(Σ(x−x̄)² ÷ n)' },
+    { name:'Variance (Grouped)',     expr:'σ² = Σf(x−x̄)² ÷ N' },
+    { name:'Std Dev (Grouped)',      expr:'σ = √(Σf(x−x̄)² ÷ N)' },
+  ]},
+  { section:'Matrices & Determinants', entries:[
+    { name:'Matrix Addition',        expr:'(A+B)[i][j] = A[i][j] + B[i][j]' },
+    { name:'Matrix Multiplication',  expr:'C[i][j] = Σ A[i][k]·B[k][j]' },
+    { name:'Determinant 2×2',        expr:'|A| = ad − bc' },
+    { name:'Determinant 3×3',        expr:'Cofactor expansion along row 1' },
+    { name:'Inverse 2×2',            expr:'A⁻¹ = (1/|A|) × adj(A)' },
+    { name:'Transpose',              expr:'Aᵀ[i][j] = A[j][i]' },
+  ]},
+  { section:'Algebra', entries:[
+    { name:'Quadratic Formula',      expr:'x = (−b ± √(b²−4ac)) ÷ 2a' },
+    { name:'Discriminant',           expr:'D = b²−4ac  (D>0:real, D=0:equal, D<0:complex)' },
+    { name:'Linear Equation',        expr:'ax + b = c  →  x = (c−b) ÷ a' },
+    { name:"Cramer's Rule (2×2)",    expr:'x = Dx/D,  y = Dy/D' },
+  ]},
+  { section:'Coordinate Geometry', entries:[
+    { name:'Distance',               expr:'d = √((x₂−x₁)² + (y₂−y₁)²)' },
+    { name:'Midpoint',               expr:'M = ((x₁+x₂)/2, (y₁+y₂)/2)' },
+    { name:'Slope',                  expr:'m = (y₂−y₁) ÷ (x₂−x₁)' },
+    { name:'Slope-Intercept Form',   expr:'y = mx + c' },
+    { name:'Point-Slope Form',       expr:'y−y₁ = m(x−x₁)' },
+    { name:'Angle Between Lines',    expr:'tan θ = |(m₁−m₂) ÷ (1+m₁m₂)|' },
+    { name:'Perpendicular Distance', expr:'d = |Ax₀+By₀+C| ÷ √(A²+B²)' },
+    { name:'Circle (Standard)',      expr:'(x−h)² + (y−k)² = r²' },
+    { name:'Circle (General)',       expr:'x² + y² + 2gx + 2fy + c = 0' },
+  ]},
+  { section:'Integral Calculus', entries:[
+    { name:'Power Rule (Integration)',   expr:'∫xⁿ dx = xⁿ⁺¹/(n+1) + C' },
+    { name:'Power Rule (Derivative)',    expr:"d/dx[xⁿ] = nxⁿ⁻¹" },
+    { name:'Integration by Parts',      expr:'∫u dv = uv − ∫v du' },
+    { name:'Definite Integral',         expr:'∫[a→b] f(x)dx = F(b) − F(a)' },
+    { name:'Substitution',              expr:'∫f(g(x))g\'(x)dx = ∫f(u)du' },
+  ]},
+  { section:'Trigonometry', entries:[
+    { name:'sin²θ + cos²θ',            expr:'= 1' },
+    { name:'1 + tan²θ',                expr:'= sec²θ' },
+    { name:'1 + cot²θ',                expr:'= cosec²θ' },
+    { name:'sin(A+B)',                  expr:'= sinA cosB + cosA sinB' },
+    { name:'cos(A+B)',                  expr:'= cosA cosB − sinA sinB' },
+    { name:'sin 2A',                   expr:'= 2 sinA cosA' },
+    { name:'cos 2A',                   expr:'= cos²A − sin²A' },
+  ]},
+  { section:'Finance', entries:[
+    { name:'Simple Interest',           expr:'SI = (P × R × T) ÷ 100' },
+    { name:'Compound Interest',         expr:'A = P(1 + R/(n×100))^(nT)' },
+    { name:'Profit %',                  expr:'= (Profit ÷ CP) × 100' },
+    { name:'Loss %',                    expr:'= (Loss ÷ CP) × 100' },
+  ]},
+  { section:'Combinatorics', entries:[
+    { name:'Permutation',               expr:'P(n,r) = n! ÷ (n−r)!' },
+    { name:'Combination',               expr:'C(n,r) = n! ÷ (r!(n−r)!)' },
+    { name:'Factorial',                 expr:'n! = n × (n−1) × ... × 2 × 1' },
+  ]},
+];
+
+// ── PANEL LOGIC ───────────────────────────────────────────────────────────────
+let currentPanel = null;
+
+function openPanel(type) {
+  document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('active'));
+  const btnMap = { formats:'sbFormats', formulas:'sbFormulas', clear:'sbClear', about:'sbAbout' };
+  if (btnMap[type]) document.getElementById(btnMap[type])?.classList.add('active');
+
+  currentPanel = type;
+  const overlay = document.getElementById('panelOverlay');
+  const header  = document.getElementById('panelHeader');
+  const body    = document.getElementById('panelBody');
+
+  if (type === 'formats') {
+    header.innerHTML = `
+      <div class="panel-title">Formats</div>
+      <div class="panel-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search formats..." oninput="renderFormats(this.value)" id="fmtSearch">
+      </div>
+      <div class="panel-close" onclick="closePanel()">✕</div>`;
+    renderFormats('');
+  } else if (type === 'formulas') {
+    header.innerHTML = `
+      <div class="panel-title">Formulas</div>
+      <div class="panel-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search formulas..." oninput="renderFormulas(this.value)" id="formulaSearch">
+      </div>
+      <div class="panel-close" onclick="closePanel()">✕</div>`;
+    renderFormulas('');
+  } else if (type === 'about') {
+    header.innerHTML = `<div class="panel-title">About</div><div class="panel-close" onclick="closePanel()">✕</div>`;
+    body.innerHTML = `
+      <div style="padding:8px 0">
+        <div style="text-align:center;margin-bottom:24px">
+          <div style="width:60px;height:60px;background:linear-gradient(145deg,var(--p1),var(--p4));border-radius:20px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(124,58,237,0.3)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M8 12l3 3 5-5"/></svg>
+          </div>
+          <div style="font-size:18px;font-weight:700;letter-spacing:-0.4px;background:linear-gradient(135deg,var(--p2),var(--p5));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">AlgoSeal</div>
+          <div style="font-size:11px;color:var(--text4);letter-spacing:0.15em;text-transform:uppercase;margin-top:3px">Axiom-1 · Beta</div>
+        </div>
+        <div style="background:rgba(124,58,237,0.05);border:1px solid var(--border2);border-radius:14px;padding:16px;font-size:12.5px;color:var(--text2);line-height:1.8;font-weight:300">
+          AlgoSeal is a fully offline math engine powered by the <strong>Axiom-1</strong> model. No internet required. No data sent anywhere. Everything runs in your browser using Math.js.<br><br>
+          Built to cover your full mathematics syllabus from statistics to calculus.
+        </div>
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px">
+          ${['Statistics','Matrices','Coord. Geometry','Calculus','Algebra','Trigonometry','Finance'].map(c=>`<div style="background:rgba(124,58,237,0.07);border:1px solid var(--border2);border-radius:99px;padding:4px 11px;font-size:11px;color:var(--p2);font-weight:500">${c}</div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  overlay.classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('panelOverlay').classList.remove('open');
+  document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('active'));
+  currentPanel = null;
+}
+
+function closePanelOnBackdrop(e) {
+  if (e.target === e.currentTarget || e.target.classList.contains('panel-backdrop')) closePanel();
+}
+
+function renderFormats(filter) {
+  const q = (filter||'').toLowerCase();
+  const body = document.getElementById('panelBody');
+  let html = '';
+  FORMATS.forEach(cat => {
+    const items = cat.items.filter(i => !q || i.name.toLowerCase().includes(q) || i.ex.toLowerCase().includes(q));
+    if (!items.length) return;
+    html += `<div class="fmt-cat"><div class="fmt-cat-title">${cat.cat}</div><div class="fmt-grid">`;
+    items.forEach(item => {
+      const exEscaped = item.ex.replace(/\\/g,'\\\\').replace(/`/g,'\\`');
+      html += `<div class="fmt-item" onclick="useFormat(\`${exEscaped}\`)">
+        <div class="fmt-name">${item.name}</div>
+        <div class="fmt-ex">${item.ex}</div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  body.innerHTML = html || '<div style="text-align:center;color:var(--text5);padding:30px;font-size:13px">No formats found</div>';
+}
+
+function renderFormulas(filter) {
+  const q = (filter||'').toLowerCase();
+  const body = document.getElementById('panelBody');
+  let html = '';
+  FORMULAS.forEach(sec => {
+    const entries = sec.entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.expr.toLowerCase().includes(q) || sec.section.toLowerCase().includes(q));
+    if (!entries.length) return;
+    html += `<div class="formula-section"><div class="formula-section-title">${sec.section}</div>`;
+    entries.forEach(e => {
+      html += `<div class="formula-entry"><div class="formula-entry-name">${e.name}</div><div class="formula-entry-expr">${e.expr}</div></div>`;
+    });
+    html += '</div>';
+  });
+  body.innerHTML = html || '<div style="text-align:center;color:var(--text5);padding:30px;font-size:13px">No formulas found</div>';
+}
+
+function useFormat(ex) {
+  const inp = document.getElementById('inp');
+  inp.value = ex;
+  resize(inp);
+  closePanel();
+  inp.focus();
+}
+
+function clearChat() {
+  document.getElementById('chat').innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="w-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l4-8 4 4 4-6 4 10"/></svg></div>
+      <h1>Math and Chill</h1>
+      <p>Accurate · Light · Fast<br>Tap the sidebar to browse 60+ formats &amp; all formulas.</p>
+      <div class="chips">
+        <div class="chip" onclick="useChip(this)">Mean of 3, 5, 8, 2, 9</div>
+        <div class="chip" onclick="useChip(this)">Standard deviation\nClass: 0-10, 10-20, 20-30\nFrequency: 5, 8, 7</div>
+        <div class="chip" onclick="useChip(this)">Solve x² + 5x + 6 = 0</div>
+        <div class="chip" onclick="useChip(this)">Determinant of [3,8;4,6]</div>
+      </div>
+    </div>
+    <div class="scroll-end" id="scrollEnd"></div>`;
+  closePanel();
+}
+
+// ── MATH ENGINE ───────────────────────────────────────────────────────────────
+function getNums(text) { return (text.match(/-?\d+\.?\d*/g)||[]).map(Number); }
+
+function detect(t) {
+  t = t.toLowerCase();
+  if (/standard.?dev|std.?dev|\bstd\b/.test(t)) return 'std';
+  if (/\bvariance\b/.test(t)) return 'variance';
+  if (/mean.?dev/.test(t)) return 'meandev';
+  if (/\bmedian\b/.test(t)) return 'median';
+  if (/\bmode\b/.test(t)) return 'mode';
+  if (/\bmean\b|\baverage\b|\bavg\b/.test(t)) return 'mean';
+  if (/\brange\b/.test(t)) return 'range';
+  if (/\bsum\b|\btotal\b/.test(t)) return 'sum';
+  if (/\bmaximum\b|\blargest\b/.test(t)) return 'max';
+  if (/\bminimum\b|\bsmallest\b/.test(t)) return 'min';
+  if (/simultaneous/.test(t)) return 'simultaneous';
+  if (/\bsolve\b|\bquadratic\b|\bequation\b/.test(t)) return 'equation';
+  if (/matrix.*(add|\+)|add.*matrix/.test(t)) return 'matadd';
+  if (/matrix.*(sub|\-)|sub.*matrix/.test(t)) return 'matsub';
+  if (/matrix.*(mul|×)|mul.*matrix/.test(t)) return 'matmul';
+  if (/scalar.*(mul|×)/.test(t)) return 'scalmul';
+  if (/\btranspose\b/.test(t)) return 'transpose';
+  if (/\bdeterminant\b|\bdet\b/.test(t)) return 'det';
+  if (/\binverse\b/.test(t)) return 'matinv';
+  if (/\bderivative\b|\bdifferentiate\b/.test(t)) return 'deriv';
+  if (/definite integral|integrate.*from|integral.*from/.test(t)) return 'defint';
+  if (/\bintegral\b|\bintegrate\b/.test(t)) return 'integral';
+  if (/distance between/.test(t)) return 'distance';
+  if (/midpoint/.test(t)) return 'midpoint';
+  if (/slope of line|gradient/.test(t)) return 'slope';
+  if (/line through|equation of line/.test(t)) return 'lineq';
+  if (/angle between lines/.test(t)) return 'anglines';
+  if (/perpendicular distance/.test(t)) return 'perpdist';
+  if (/\bcircle\b/.test(t)) return 'circle';
+  if (/simple interest/.test(t)) return 'si';
+  if (/compound interest/.test(t)) return 'ci';
+  if (/\bprofit\b|\bloss\b/.test(t)) return 'pl';
+  if (/\bratio\b/.test(t)) return 'ratio';
+  if (/\bhcf\b|\bgcd\b/.test(t)) return 'hcf';
+  if (/\blcm\b/.test(t)) return 'lcm';
+  if (/factorial/.test(t)) return 'factorial';
+  if (/\bp\s*\(\s*\d|\bpermutation\b/.test(t)) return 'perm';
+  if (/\bc\s*\(\s*\d|\bcombination\b/.test(t)) return 'comb';
+  if (/percentage change/.test(t)) return 'pctchange';
+  if (/\d+\.?\d*\s*%\s*of/.test(t)) return 'percent';
+  if (/\bsin\b|\bcos\b|\btan\b|\barcsin\b|\barccos\b|\barctan\b/.test(t)) return 'trig';
+  return 'general';
+}
+
+function parseClassFreq(text) {
+  const cm=text.match(/class[:\s]+([0-9,\-\s]+)/i);
+  const fm=text.match(/freq[uency]*[:\s]+([0-9,\s]+)/i);
+  if (!cm||!fm) return null;
+  const classes=cm[1].trim().split(',').map(s=>s.trim()).filter(Boolean);
+  const freqs=fm[1].trim().split(',').map(Number).filter(n=>!isNaN(n));
+  if (classes.length!==freqs.length) return null;
+  const midpoints=classes.map(c=>{const p=c.split('-').map(Number);return(p[0]+p[1])/2;});
+  return {classes,freqs,midpoints};
+}
+
+function parseValFreq(text) {
+  const vm=text.match(/value[s]*[:\s]+([0-9,\s]+)/i);
+  const fm=text.match(/freq[uency]*[:\s]+([0-9,\s]+)/i);
+  if (!vm||!fm) return null;
+  const vals=vm[1].trim().split(',').map(Number).filter(n=>!isNaN(n));
+  const freqs=fm[1].trim().split(',').map(Number).filter(n=>!isNaN(n));
+  if (vals.length!==freqs.length) return null;
+  return {vals,freqs};
+}
+
+function parseMatrix(text) {
+  const m=text.match(/\[([^\]]+)\]/g);
+  if (!m) return null;
+  return m.map(s=>s.replace(/[\[\]]/g,'').split(';').map(r=>r.trim().split(',').map(Number)));
+}
+
+function gcd(a,b){return b===0?Math.abs(a):gcd(b,a%b);}
+function lcmFn(a,b){return Math.abs(a*b)/gcd(a,b);}
+function factFn(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function C(n,r){return factFn(n)/(factFn(r)*factFn(n-r));}
+function P(n,r){return factFn(n)/factFn(n-r);}
+function matAdd(A,B){return A.map((row,i)=>row.map((v,j)=>v+B[i][j]));}
+function matSub(A,B){return A.map((row,i)=>row.map((v,j)=>v-B[i][j]));}
+function matMul(A,B){const rows=A.length,cols=B[0].length,inner=B.length;return Array.from({length:rows},(_,i)=>Array.from({length:cols},(__,j)=>Array.from({length:inner},(___, k)=>A[i][k]*B[k][j]).reduce((a,b)=>a+b,0)));}
+function matT(A){return A[0].map((_,j)=>A.map(row=>row[j]));}
+function det2(m){return m[0][0]*m[1][1]-m[0][1]*m[1][0];}
+function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);}
+function inv2(m){const d=det2(m);if(d===0)return null;return[[m[1][1]/d,-m[0][1]/d],[-m[1][0]/d,m[0][0]/d]];}
+function matTable(m){return`<table class="tbl">${m.map(row=>`<tr>${row.map(v=>`<td>${+v.toFixed(3)}</td>`).join('')}</tr>`).join('')}</table>`;}
+function matStr(m){return m.map(row=>'['+row.map(v=>+v.toFixed(3)).join(', ')+']').join('  ');}
+
+function solve(q) {
+  const op=detect(q), n=getNums(q), cf=parseClassFreq(q), vf=parseValFreq(q);
+
+  // ── CLASS INTERVAL STATS ──────────────────────────────────────────────
+  if (cf&&['mean','median','mode','std','variance','meandev'].includes(op)) {
+    const {classes,freqs,midpoints}=cf;
+    const N=freqs.reduce((a,b)=>a+b,0);
+    const sumFX=midpoints.reduce((a,x,i)=>a+x*freqs[i],0);
+    const mean=sumFX/N;
+    if (op==='mean') {
+      const rows=classes.map((c,i)=>`<tr><td>${c}</td><td>${midpoints[i]}</td><td>${freqs[i]}</td><td>${midpoints[i]*freqs[i]}</td></tr>`).join('');
+      return {formula:'Mean = Σfx ÷ N',detail:'x = midpoint of each class interval',steps:[`<table class="tbl"><tr><th>Class</th><th>Midpoint (x)</th><th>f</th><th>fx</th></tr>${rows}</table>`,`Σf (N) = <code>${N}</code>`,`Σfx = <code>${sumFX}</code>`,`Mean = <code>${sumFX} ÷ ${N} = ${+mean.toFixed(4)}</code>`],answer:`Mean = ${+mean.toFixed(4)}`};
+    }
+    if (op==='median') {
+      let cum=0,cf2=[];freqs.forEach((f,i)=>{cum+=f;cf2.push(cum);});
+      const half=N/2,mIdx=cf2.findIndex(c=>c>=half);
+      const L=parseFloat(classes[mIdx].split('-')[0]),f=freqs[mIdx],F=mIdx>0?cf2[mIdx-1]:0,h=parseFloat(classes[mIdx].split('-')[1])-L;
+      const med=L+((half-F)/f)*h;
+      const cfRows=classes.map((c,i)=>`<tr><td>${c}</td><td>${freqs[i]}</td><td>${cf2[i]}</td></tr>`).join('');
+      return {formula:'M = L + ((N/2 − F) ÷ f) × h',detail:'L=lower boundary, F=cumul freq before median class, f=median class freq, h=class width',steps:[`<table class="tbl"><tr><th>Class</th><th>f</th><th>CF</th></tr>${cfRows}</table>`,`N/2 = <code>${half}</code>`,`Median class: <code>${classes[mIdx]}</code>`,`L=<code>${L}</code>, F=<code>${F}</code>, f=<code>${f}</code>, h=<code>${h}</code>`,`M = <code>${L}+((${half}−${F})÷${f})×${h} = ${+med.toFixed(4)}</code>`],answer:`Median = ${+med.toFixed(4)}`};
+    }
+    if (op==='mode') {
+      const maxF=Math.max(...freqs),mIdx=freqs.indexOf(maxF);
+      const L=parseFloat(classes[mIdx].split('-')[0]),h=parseFloat(classes[mIdx].split('-')[1])-L;
+      const f1=freqs[mIdx],f0=mIdx>0?freqs[mIdx-1]:0,f2=mIdx<freqs.length-1?freqs[mIdx+1]:0;
+      const mode=L+((f1-f0)/(2*f1-f0-f2))*h;
+      return {formula:'Mo = L + ((f₁−f₀) ÷ (2f₁−f₀−f₂)) × h',detail:'f₁=modal freq, f₀=prev, f₂=next, L=lower boundary, h=width',steps:[`Modal class: <code>${classes[mIdx]}</code> (f=<code>${f1}</code>)`,`L=<code>${L}</code>, h=<code>${h}</code>, f₀=<code>${f0}</code>, f₂=<code>${f2}</code>`,`Mo = <code>${L}+((${f1-f0})÷(${2*f1-f0-f2}))×${h} = ${+mode.toFixed(4)}</code>`],answer:`Mode = ${+mode.toFixed(4)}`};
+    }
+    if (op==='std'||op==='variance') {
+      const diffs=midpoints.map(x=>({d:x-mean,sq:Math.pow(x-mean,2)}));
+      diffs.forEach((d,i)=>d.fsq=d.sq*freqs[i]);
+      const sumFSq=diffs.reduce((a,b)=>a+b.fsq,0),vari=sumFSq/N,std=Math.sqrt(vari);
+      const rows=classes.map((c,i)=>`<tr><td>${c}</td><td>${midpoints[i]}</td><td>${freqs[i]}</td><td>${+diffs[i].d.toFixed(3)}</td><td>${+diffs[i].sq.toFixed(3)}</td><td>${+diffs[i].fsq.toFixed(3)}</td></tr>`).join('');
+      return {formula:op==='std'?'σ = √(Σf(x−x̄)² ÷ N)':'σ² = Σf(x−x̄)² ÷ N',detail:'Grouped data — using midpoints',steps:[`x̄ = <code>${+mean.toFixed(4)}</code>`,`<table class="tbl"><tr><th>Class</th><th>x</th><th>f</th><th>x−x̄</th><th>(x−x̄)²</th><th>f(x−x̄)²</th></tr>${rows}</table>`,`Σf(x−x̄)² = <code>${+sumFSq.toFixed(4)}</code>`,op==='std'?`σ = √(${+sumFSq.toFixed(4)}÷${N}) = <code>${+std.toFixed(4)}</code>`:`σ² = ${+sumFSq.toFixed(4)}÷${N} = <code>${+vari.toFixed(4)}</code>`],answer:op==='std'?`σ = ${+std.toFixed(4)}`:`σ² = ${+vari.toFixed(4)}`};
+    }
+    if (op==='meandev') {
+      const diffs=midpoints.map((x,i)=>({d:Math.abs(x-mean),fd:Math.abs(x-mean)*freqs[i]}));
+      const sumFD=diffs.reduce((a,b)=>a+b.fd,0),md=sumFD/N;
+      const rows=classes.map((c,i)=>`<tr><td>${c}</td><td>${midpoints[i]}</td><td>${freqs[i]}</td><td>${+diffs[i].d.toFixed(3)}</td><td>${+diffs[i].fd.toFixed(3)}</td></tr>`).join('');
+      return {formula:'MD = Σf|x−x̄| ÷ N',detail:'Mean deviation for grouped data',steps:[`x̄ = <code>${+mean.toFixed(4)}</code>`,`<table class="tbl"><tr><th>Class</th><th>x</th><th>f</th><th>|x−x̄|</th><th>f|x−x̄|</th></tr>${rows}</table>`,`MD = <code>${+sumFD.toFixed(4)} ÷ ${N} = ${+md.toFixed(4)}</code>`],answer:`MD = ${+md.toFixed(4)}`};
+    }
+  }
+
+  // ── FREQUENCY STATS ───────────────────────────────────────────────────
+  if (vf&&['mean','median','mode','std','variance','meandev'].includes(op)) {
+    const {vals,freqs}=vf,N=freqs.reduce((a,b)=>a+b,0),sumFX=vals.reduce((a,x,i)=>a+x*freqs[i],0),mean=sumFX/N;
+    if (op==='mean'){const rows=vals.map((v,i)=>`<tr><td>${v}</td><td>${freqs[i]}</td><td>${v*freqs[i]}</td></tr>`).join('');return{formula:'Mean = Σfx ÷ Σf',detail:'Frequency-weighted mean',steps:[`<table class="tbl"><tr><th>x</th><th>f</th><th>fx</th></tr>${rows}</table>`,`Σfx=<code>${sumFX}</code>, N=<code>${N}</code>`,`Mean = <code>${+mean.toFixed(4)}</code>`],answer:`Mean = ${+mean.toFixed(4)}`};}
+    if (op==='median'){let cum=0,cf2=[];freqs.forEach(f=>{cum+=f;cf2.push(cum);});const half=N/2,mIdx=cf2.findIndex(c=>c>=half);return{formula:'Median: value where CF ≥ N/2',detail:'Discrete distribution',steps:[`N=<code>${N}</code>, N/2=<code>${half}</code>`,`CF: <code>${cf2.join(', ')}</code>`,`Median = <code>${vals[mIdx]}</code>`],answer:`Median = ${vals[mIdx]}`};}
+    if (op==='mode'){const maxF=Math.max(...freqs),mIdx=freqs.indexOf(maxF);return{formula:'Mode = value with highest frequency',detail:'',steps:[`Freq: <code>${vals.map((v,i)=>`${v}→${freqs[i]}`).join(', ')}</code>`,`Highest f=<code>${maxF}</code> → <code>${vals[mIdx]}</code>`],answer:`Mode = ${vals[mIdx]}`};}
+    if (op==='std'||op==='variance'){const diffs=vals.map((x,i)=>({sq:Math.pow(x-mean,2),fsq:Math.pow(x-mean,2)*freqs[i]}));const sumFSq=diffs.reduce((a,b)=>a+b.fsq,0),vari=sumFSq/N,std=Math.sqrt(vari);const rows=vals.map((v,i)=>`<tr><td>${v}</td><td>${freqs[i]}</td><td>${+(v-mean).toFixed(3)}</td><td>${+diffs[i].sq.toFixed(3)}</td><td>${+diffs[i].fsq.toFixed(3)}</td></tr>`).join('');return{formula:op==='std'?'σ = √(Σf(x−x̄)²÷N)':'σ² = Σf(x−x̄)²÷N',detail:'Frequency distribution',steps:[`x̄=<code>${+mean.toFixed(4)}</code>`,`<table class="tbl"><tr><th>x</th><th>f</th><th>x−x̄</th><th>(x−x̄)²</th><th>f(x−x̄)²</th></tr>${rows}</table>`,op==='std'?`σ=<code>${+std.toFixed(4)}</code>`:`σ²=<code>${+vari.toFixed(4)}</code>`],answer:op==='std'?`σ = ${+std.toFixed(4)}`:`σ² = ${+vari.toFixed(4)}`};}
+    if (op==='meandev'){const diffs=vals.map((x,i)=>({d:Math.abs(x-mean),fd:Math.abs(x-mean)*freqs[i]}));const sumFD=diffs.reduce((a,b)=>a+b.fd,0),md=sumFD/N;return{formula:'MD = Σf|x−x̄| ÷ N',detail:'',steps:[`x̄=<code>${+mean.toFixed(4)}</code>`,`Σf|x−x̄|=<code>${+sumFD.toFixed(4)}</code>`,`MD=<code>${+md.toFixed(4)}</code>`],answer:`MD = ${+md.toFixed(4)}`};}
+  }
+
+  // ── SIMPLE STATS ──────────────────────────────────────────────────────
+  if (n.length>0&&['mean','median','mode','range','std','variance','meandev','sum','max','min'].includes(op)) {
+    const sorted=[...n].sort((a,b)=>a-b),cnt=n.length,sum=n.reduce((a,b)=>a+b,0),mean=sum/cnt;
+    if(op==='mean')return{formula:'Mean = Σx ÷ n',detail:'',steps:[`Values: <code>${n.join(', ')}</code>`,`Σx = <code>${n.join('+')} = ${sum}</code>`,`n = <code>${cnt}</code>`,`Mean = <code>${sum}÷${cnt} = ${+mean.toFixed(6)}</code>`],answer:`Mean = ${+mean.toFixed(6)}`};
+    if(op==='median'){const mid=Math.floor(cnt/2),odd=cnt%2!==0,med=odd?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;return{formula:odd?'Median = middle value':'Median = avg of two middles',detail:'Sort first',steps:[`Sorted: <code>${sorted.join(', ')}</code>`,`n=${cnt} (${odd?'odd':'even'})`,odd?`pos ${mid+1}: <code>${sorted[mid]}</code>`:`(${sorted[mid-1]}+${sorted[mid]})÷2=<code>${med}</code>`],answer:`Median = ${med}`};}
+    if(op==='mode'){const freq={};n.forEach(x=>freq[x]=(freq[x]||0)+1);const maxF=Math.max(...Object.values(freq)),modes=Object.keys(freq).filter(k=>freq[k]===maxF).map(Number);return{formula:'Mode = most frequent value',detail:'',steps:[`Freq: <code>${Object.entries(freq).map(([v,c])=>`${v}→${c}x`).join(', ')}</code>`,`Max f=<code>${maxF}</code>`,modes.length>1?`Modes: <code>${modes.join(', ')}</code>`:`Mode: <code>${modes[0]}</code>`],answer:modes.length>1?`Modes = ${modes.join(', ')}`:`Mode = ${modes[0]}`};}
+    if(op==='range')return{formula:'Range = Max − Min',detail:'',steps:[`Sorted: <code>${sorted.join(', ')}</code>`,`Range = <code>${sorted[cnt-1]}−${sorted[0]} = ${sorted[cnt-1]-sorted[0]}</code>`],answer:`Range = ${sorted[cnt-1]-sorted[0]}`};
+    if(op==='std'||op==='variance'){const diffs=n.map(x=>Math.pow(x-mean,2)),sumSq=diffs.reduce((a,b)=>a+b,0),vari=sumSq/cnt,std=Math.sqrt(vari);return{formula:op==='std'?'σ = √(Σ(x−x̄)²÷n)':'σ² = Σ(x−x̄)²÷n',detail:'Population',steps:[`x̄=<code>${+mean.toFixed(4)}</code>`,`Sq diffs: ${n.map((x,i)=>`<code>(${x}−${+mean.toFixed(2)})²=${+diffs[i].toFixed(4)}</code>`).join(', ')}`,`Σ(x−x̄)²=<code>${+sumSq.toFixed(4)}</code>`,op==='std'?`σ=√(${+sumSq.toFixed(4)}÷${cnt})=<code>${+std.toFixed(4)}</code>`:`σ²=${+sumSq.toFixed(4)}÷${cnt}=<code>${+vari.toFixed(4)}</code>`],answer:op==='std'?`σ = ${+std.toFixed(4)}`:`σ² = ${+vari.toFixed(4)}`};}
+    if(op==='meandev'){const diffs=n.map(x=>Math.abs(x-mean)),sumD=diffs.reduce((a,b)=>a+b,0),md=sumD/cnt;return{formula:'MD = Σ|x−x̄| ÷ n',detail:'',steps:[`x̄=<code>${+mean.toFixed(4)}</code>`,`|x−x̄|: ${n.map((x,i)=>`<code>${+diffs[i].toFixed(3)}</code>`).join(', ')}`,`MD=<code>${+sumD.toFixed(4)}÷${cnt}=${+md.toFixed(4)}</code>`],answer:`MD = ${+md.toFixed(4)}`};}
+    if(op==='sum')return{formula:'Sum = Σx',detail:'',steps:[`<code>${n.join('+')} = ${sum}</code>`],answer:`Sum = ${sum}`};
+    if(op==='max')return{formula:'Maximum = largest value',detail:'',steps:[`Sorted: <code>${sorted.join(', ')}</code>`],answer:`Max = ${sorted[cnt-1]}`};
+    if(op==='min')return{formula:'Minimum = smallest value',detail:'',steps:[`Sorted: <code>${sorted.join(', ')}</code>`],answer:`Min = ${sorted[0]}`};
+  }
+
+  // ── MATRICES ──────────────────────────────────────────────────────────
+  if (['matadd','matsub','matmul','scalmul','transpose','det','matinv'].includes(op)) {
+    const mats=parseMatrix(q);
+    if(op==='det'&&mats){const M=mats[0];if(M.length===2){const d=det2(M);return{formula:'|A| = ad − bc',detail:'2×2 determinant',steps:[`Matrix: ${matTable(M)}`,`= (${M[0][0]}×${M[1][1]}) − (${M[0][1]}×${M[1][0]}) = <code>${d}</code>`],answer:`det = ${d}`};}if(M.length===3){const d=det3(M);return{formula:'Cofactor expansion along row 1',detail:'3×3 determinant',steps:[`Matrix: ${matTable(M)}`,`= ${M[0][0]}(${M[1][1]*M[2][2]-M[1][2]*M[2][1]}) − ${M[0][1]}(${M[1][0]*M[2][2]-M[1][2]*M[2][0]}) + ${M[0][2]}(${M[1][0]*M[2][1]-M[1][1]*M[2][0]})`,`= <code>${d}</code>`],answer:`det = ${d}`};}}
+    if(op==='matinv'&&mats){const M=mats[0];if(M.length===2){const inv=inv2(M);if(!inv)return{formula:'A⁻¹ = (1/det)×adj(A)',detail:'',steps:[`det = 0 → singular matrix`],answer:'No inverse (singular)'};return{formula:'A⁻¹ = (1/det) × adj(A)',detail:'2×2 inverse',steps:[`det = <code>${det2(M)}</code>`,`A⁻¹: ${matTable(inv)}`],answer:`A⁻¹ = ${matStr(inv)}`};}}
+    if(op==='transpose'&&mats){const M=mats[0],T=matT(M);return{formula:'Aᵀ[i][j] = A[j][i]',detail:'Rows become columns',steps:[`A: ${matTable(M)}`,`Aᵀ: ${matTable(T)}`],answer:`Aᵀ = ${matStr(T)}`};}
+    if((op==='matadd'||op==='matsub'||op==='matmul')&&mats&&mats.length>=2){const[A,B]=mats;let R,sym;if(op==='matadd'){R=matAdd(A,B);sym='+';}else if(op==='matsub'){R=matSub(A,B);sym='-';}else{R=matMul(A,B);sym='×';}return{formula:op==='matmul'?'C[i][j]=ΣA[i][k]·B[k][j]':`(A${sym}B)[i][j]=A[i][j]${sym}B[i][j]`,detail:'',steps:[`A: ${matTable(A)}`,`B: ${matTable(B)}`,`Result: ${matTable(R)}`],answer:`Result: ${matStr(R)}`};}
+    if(op==='scalmul'&&mats){const nums2=getNums(q.replace(/\[.*\]/g,'')),sc=nums2[0]||1,M=mats[0],R=M.map(row=>row.map(v=>v*sc));return{formula:'k×A: multiply every element by k',detail:'',steps:[`Scalar k=<code>${sc}</code>`,`A: ${matTable(M)}`,`k·A: ${matTable(R)}`],answer:`Result: ${matStr(R)}`};}
+  }
+
+  // ── ALGEBRA ───────────────────────────────────────────────────────────
+  if (op==='equation') {
+    const lm=q.match(/(-?\d*\.?\d*)\s*x\s*([+\-]\s*\d+\.?\d*)\s*=\s*(-?\d+\.?\d*)/i);
+    if(lm){const a=parseFloat(lm[1])||1,b=parseFloat(lm[2].replace(/\s/g,''))||0,c=parseFloat(lm[3]);const x=(c-b)/a;return{formula:'ax+b=c → x=(c−b)÷a',detail:'Linear equation',steps:[`<code>${a}x${b>=0?'+':''}${b}=${c}</code>`,`x=(${c}−(${b}))÷${a}=<code>${+x.toFixed(4)}</code>`],answer:`x = ${+x.toFixed(4)}`};}
+    const qm=q.match(/(-?\d*\.?\d*)\s*x[\^²]?2?\s*([+\-]\s*\d*\.?\d*)\s*x\s*([+\-]\s*\d+\.?\d*)/i);
+    if(qm){const a=parseFloat(qm[1]||'1')||1,b=parseFloat(qm[2].replace(/\s/g,''))||0,c=parseFloat(qm[3].replace(/\s/g,''))||0,disc=b*b-4*a*c;if(disc>=0){const x1=(-b+Math.sqrt(disc))/(2*a),x2=(-b-Math.sqrt(disc))/(2*a);return{formula:'x=(−b±√(b²−4ac))÷2a',detail:`a=${a}, b=${b}, c=${c}`,steps:[`D=<code>${b}²−4×${a}×${c}=${disc}</code>`,`√D=<code>${+Math.sqrt(disc).toFixed(4)}</code>`,`x₁=<code>${+x1.toFixed(4)}</code>`,`x₂=<code>${+x2.toFixed(4)}</code>`],answer:`x₁=${+x1.toFixed(4)}, x₂=${+x2.toFixed(4)}`};}else{const r=(-b/(2*a)).toFixed(4),im=(Math.sqrt(-disc)/(2*a)).toFixed(4);return{formula:'x=(−b±√(b²−4ac))÷2a',detail:'D<0 → complex roots',steps:[`D=<code>${disc}</code> (negative)`,`x₁=<code>${r}+${im}i</code>`,`x₂=<code>${r}−${im}i</code>`],answer:`x₁=${r}+${im}i, x₂=${r}−${im}i`};}}
+  }
+
+  if(op==='simultaneous'){const lines=q.split('\n').filter(l=>/x/i.test(l));if(lines.length>=2){const pc=l=>{const xm=l.match(/(-?\d*\.?\d*)\s*x/i),ym=l.match(/([+\-]?\s*\d*\.?\d*)\s*y/i),em=l.match(/=\s*(-?\d+\.?\d*)/);return[parseFloat((xm?.[1]||'1').replace(/\s/g,''))||1,parseFloat((ym?.[1]||'1').replace(/\s/g,''))||0,parseFloat(em?.[1]||'0')];};const[a1,b1,c1]=pc(lines[0]),[a2,b2,c2]=pc(lines[1]),det=a1*b2-a2*b1;if(det!==0){const x=(c1*b2-c2*b1)/det,y=(a1*c2-a2*c1)/det;return{formula:"Cramer's Rule: x=Dx/D, y=Dy/D",detail:'',steps:[`Eq1: <code>${a1}x+${b1}y=${c1}</code>`,`Eq2: <code>${a2}x+${b2}y=${c2}</code>`,`D=<code>${det}</code>`,`x=<code>${+x.toFixed(4)}</code>, y=<code>${+y.toFixed(4)}</code>`],answer:`x=${+x.toFixed(4)}, y=${+y.toFixed(4)}`};}}}
+
+  // ── COORDINATE GEOMETRY ───────────────────────────────────────────────
+  const pts=q=>q.match(/\((-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\)/g);
+  if(op==='distance'){const p=pts(q);if(p&&p.length>=2){const a=p[0].match(/(-?\d+\.?\d*)/g).map(Number),b=p[1].match(/(-?\d+\.?\d*)/g).map(Number),d=Math.sqrt(Math.pow(b[0]-a[0],2)+Math.pow(b[1]-a[1],2));return{formula:'d=√((x₂−x₁)²+(y₂−y₁)²)',detail:'',steps:[`P₁=<code>(${a[0]},${a[1]})</code>, P₂=<code>(${b[0]},${b[1]})</code>`,`d=√((${b[0]-a[0]})²+(${b[1]-a[1]})²)=<code>${+d.toFixed(4)}</code>`],answer:`d = ${+d.toFixed(4)}`};}}
+  if(op==='midpoint'){const p=pts(q);if(p&&p.length>=2){const a=p[0].match(/(-?\d+\.?\d*)/g).map(Number),b=p[1].match(/(-?\d+\.?\d*)/g).map(Number);return{formula:'M=((x₁+x₂)/2,(y₁+y₂)/2)',detail:'',steps:[`Mx=(${a[0]}+${b[0]})÷2=<code>${(a[0]+b[0])/2}</code>`,`My=(${a[1]}+${b[1]})÷2=<code>${(a[1]+b[1])/2}</code>`],answer:`M = (${(a[0]+b[0])/2}, ${(a[1]+b[1])/2})`};}}
+  if(op==='slope'){const p=pts(q);if(p&&p.length>=2){const a=p[0].match(/(-?\d+\.?\d*)/g).map(Number),b=p[1].match(/(-?\d+\.?\d*)/g).map(Number),m=(b[1]-a[1])/(b[0]-a[0]);return{formula:'m=(y₂−y₁)÷(x₂−x₁)',detail:'',steps:[`m=(${b[1]}−${a[1]})÷(${b[0]}−${a[0]})=<code>${+m.toFixed(4)}</code>`],answer:`m = ${+m.toFixed(4)}`};}}
+  if(op==='lineq'){const p=pts(q);if(p&&p.length>=2){const a=p[0].match(/(-?\d+\.?\d*)/g).map(Number),b=p[1].match(/(-?\d+\.?\d*)/g).map(Number),m=(b[1]-a[1])/(b[0]-a[0]),c=a[1]-m*a[0];return{formula:'y=mx+c',detail:'',steps:[`m=<code>${+m.toFixed(4)}</code>`,`c=<code>${+c.toFixed(4)}</code>`],answer:`y = ${+m.toFixed(4)}x + ${+c.toFixed(4)}`};}}
+  if(op==='anglines'){const ms=q.match(/m\d?[:\s]+(-?\d+\.?\d*(?:\/\d+\.?\d*)?)/gi);if(ms&&ms.length>=2){const m1=eval(ms[0].replace(/m\d?[:\s]+/i,'')),m2=eval(ms[1].replace(/m\d?[:\s]+/i,''));const tanA=Math.abs((m1-m2)/(1+m1*m2)),angle=Math.atan(tanA)*180/Math.PI;return{formula:'tan θ=|(m₁−m₂)÷(1+m₁m₂)|',detail:'',steps:[`m₁=<code>${m1}</code>, m₂=<code>${m2}</code>`,`tanθ=<code>${+tanA.toFixed(4)}</code>`,`θ=<code>${+angle.toFixed(4)}°</code>`],answer:`θ = ${+angle.toFixed(4)}°`};}}
+  if(op==='perpdist'){const pt=q.match(/\((-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\)/),le=q.match(/(-?\d+\.?\d*)\s*x\s*([+\-]\s*\d+\.?\d*)\s*y\s*([+\-]\s*\d+\.?\d*)\s*=\s*0/i);if(pt&&le){const x0=parseFloat(pt[1]),y0=parseFloat(pt[2]),A=parseFloat(le[1]),B=parseFloat(le[2].replace(/\s/g,'')),C=parseFloat(le[3].replace(/\s/g,'')),d=Math.abs(A*x0+B*y0+C)/Math.sqrt(A*A+B*B);return{formula:'d=|Ax₀+By₀+C|÷√(A²+B²)',detail:'',steps:[`Point: <code>(${x0},${y0})</code>`,`Line: <code>${A}x${B>=0?'+':''}${B}y${C>=0?'+':''}${C}=0</code>`,`d=<code>${+d.toFixed(4)}</code>`],answer:`d = ${+d.toFixed(4)}`};}}
+  if(op==='circle'){const cm=q.match(/centre[:\s]+\((-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\)/i),rm=q.match(/radius[:\s]+(\d+\.?\d*)/i);if(cm&&rm){const h=parseFloat(cm[1]),k=parseFloat(cm[2]),r=parseFloat(rm[1]);return{formula:'(x−h)²+(y−k)²=r²',detail:'Standard form',steps:[`Centre=<code>(${h},${k})</code>, r=<code>${r}</code>`,`(x−${h})²+(y−${k})²=${r*r}`],answer:`(x−${h})²+(y−${k})² = ${r*r}`};}const p=pts(q);if(p&&p.length>=2&&/diameter/i.test(q)){const a=p[0].match(/(-?\d+\.?\d*)/g).map(Number),b=p[1].match(/(-?\d+\.?\d*)/g).map(Number),h=(a[0]+b[0])/2,k=(a[1]+b[1])/2,r=Math.sqrt(Math.pow(b[0]-a[0],2)+Math.pow(b[1]-a[1],2))/2;return{formula:'Centre=midpoint, r=half diameter length',detail:'',steps:[`Centre=<code>(${h},${k})</code>`,`r=<code>${+r.toFixed(4)}</code>`],answer:`(x−${h})²+(y−${k})² = ${+(r*r).toFixed(4)}`};}}
+
+  // ── CALCULUS ──────────────────────────────────────────────────────────
+  if(op==='deriv'){const em=q.match(/(?:derivative|differentiate|d\/dx)\s+(?:of\s+)?(.+)/i);if(em){try{const f=em[1].trim(),d=math.derivative(f,'x'),s=math.simplify(d).toString();return{formula:"f'(x)=d/dx[f(x)]",detail:'Power rule: d/dx[xⁿ]=nxⁿ⁻¹',steps:[`f(x)=<code>${f}</code>`,`f'(x)=<code>${s}</code>`],answer:`f'(x) = ${s}`};}catch(e){}}}
+  if(op==='defint'||op==='integral'){const em=q.match(/(?:integral|integrate)\s+(?:of\s+|by substitution\s+)?(.+?)(?:\s+dx|\s+from|\s*$)/i);if(em){const f=em[1].trim();if(op==='defint'){const bm=q.match(/from\s+(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)/i);if(bm){const a=parseFloat(bm[1]),b=parseFloat(bm[2]),expr=f.replace(/\^/g,'**');let sum=0;for(let i=0;i<200;i++){const x=a+(b-a)*(i+0.5)/200;try{sum+=(b-a)/200*math.evaluate(expr,{x});}catch(e){}}return{formula:'∫[a→b]f(x)dx ≈ F(b)−F(a)',detail:`Numerical integration [${a}, ${b}]`,steps:[`f(x)=<code>${f}</code>`,`Bounds: <code>${a}</code> to <code>${b}</code>`,`Result≈<code>${+sum.toFixed(6)}</code>`],answer:`∫[${a}→${b}] ${f} dx ≈ ${+sum.toFixed(6)}`};}}return{formula:'∫xⁿdx=xⁿ⁺¹/(n+1)+C',detail:'Power rule integration',steps:[`f(x)=<code>${f}</code>`,`Integrate each term, add constant C`],answer:`∫${f}dx = (apply power rule to each term) + C`};}}
+
+  // ── TRIG ──────────────────────────────────────────────────────────────
+  if(op==='trig'){try{const expr=q.replace(/what is|calculate|find/gi,'').replace(/(\d+)\s*degrees?/gi,'($1*pi/180)').replace(/of\s+(\d+)/gi,'($1*pi/180)').replace(/arcsin/g,'asin').replace(/arccos/g,'acos').replace(/arctan/g,'atan').trim();const val=math.evaluate(expr);if(typeof val==='number'){const inDeg=/arcsin|arccos|arctan/i.test(q);const ans=inDeg?+(val*180/Math.PI).toFixed(4)+'°':+val.toFixed(6);return{formula:'Trigonometric evaluation',detail:'Angles converted from degrees to radians',steps:[`Expression: <code>${q.replace(/what is|calculate|find/gi,'').trim()}</code>`,`= <code>${ans}</code>`],answer:`= ${ans}`};}}catch(e){}}
+
+  // ── FINANCE ───────────────────────────────────────────────────────────
+  if(op==='si'){const pm=q.match(/principal[:\s]+(\d+\.?\d*)/i),rm=q.match(/rate[:\s]+(\d+\.?\d*)/i),tm=q.match(/time[:\s]+(\d+\.?\d*)/i);if(pm&&rm&&tm){const P=parseFloat(pm[1]),R=parseFloat(rm[1]),T=parseFloat(tm[1]),SI=P*R*T/100;return{formula:'SI=(P×R×T)÷100',detail:'',steps:[`P=<code>${P}</code>, R=<code>${R}%</code>, T=<code>${T}</code>`,`SI=<code>${SI}</code>`,`Amount=<code>${P+SI}</code>`],answer:`SI = ${SI}, Amount = ${P+SI}`};}}
+  if(op==='ci'){const pm=q.match(/principal[:\s]+(\d+\.?\d*)/i),rm=q.match(/rate[:\s]+(\d+\.?\d*)/i),tm=q.match(/time[:\s]+(\d+\.?\d*)/i),nm=q.match(/period[s]*[:\s]+(\d+)/i);if(pm&&rm&&tm){const P=parseFloat(pm[1]),R=parseFloat(rm[1]),T=parseFloat(tm[1]),n2=nm?parseFloat(nm[1]):1,A=P*Math.pow(1+R/(n2*100),n2*T),CI=A-P;return{formula:'A=P(1+R/(n×100))^(nT)',detail:'',steps:[`P=<code>${P}</code>, R=<code>${R}%</code>, T=<code>${T}</code>, n=<code>${n2}</code>`,`A=<code>${+A.toFixed(2)}</code>`,`CI=<code>${+CI.toFixed(2)}</code>`],answer:`A = ${+A.toFixed(2)}, CI = ${+CI.toFixed(2)}`};}}
+  if(op==='pl'){const cm=q.match(/cost[:\s]+(\d+\.?\d*)/i),sm=q.match(/sell[ing]*[:\s]+(\d+\.?\d*)/i);if(cm&&sm){const CP=parseFloat(cm[1]),SP=parseFloat(sm[1]),diff=SP-CP,pct=diff/CP*100,isP=diff>=0;return{formula:isP?'Profit%=(Profit÷CP)×100':'Loss%=(Loss÷CP)×100',detail:'',steps:[`CP=<code>${CP}</code>, SP=<code>${SP}</code>`,`${isP?'Profit':'Loss'}=<code>${Math.abs(diff)}</code>`,`%=<code>${+Math.abs(pct).toFixed(2)}%</code>`],answer:`${isP?'Profit':'Loss'} = ${Math.abs(diff)} (${+Math.abs(pct).toFixed(2)}%)`};}}
+  if(op==='percent'){const pm=q.match(/(\d+\.?\d*)\s*%\s*of\s*(\d+\.?\d*)/i);if(pm){const p=parseFloat(pm[1]),t=parseFloat(pm[2]),r=(p/100)*t;return{formula:'Result=(P÷100)×Whole',detail:'',steps:[`${p}%×${t}=${p/100}×${t}=<code>${r}</code>`],answer:`${p}% of ${t} = ${r}`};}}
+  if(op==='pctchange'&&n.length>=2){const ch=((n[1]-n[0])/n[0])*100;return{formula:'%Change=((New−Old)÷Old)×100',detail:'',steps:[`Old=<code>${n[0]}</code>, New=<code>${n[1]}</code>`,`=<code>${+ch.toFixed(2)}%</code>`],answer:`${ch>=0?'Increase':'Decrease'} of ${+Math.abs(ch).toFixed(2)}%`};}
+  if(op==='ratio'&&n.length>=2){const g=gcd(n[0],n[1]);return{formula:'Simplify by GCD',detail:'',steps:[`GCD=<code>${g}</code>`,`${n[0]/g}:<code>${n[1]/g}</code>`],answer:`${n[0]/g} : ${n[1]/g}`};}
+  if(op==='hcf'&&n.length>=2)return{formula:'Euclidean algorithm',detail:'',steps:[`HCF(${n[0]},${n[1]})=<code>${gcd(n[0],n[1])}</code>`],answer:`HCF = ${gcd(n[0],n[1])}`};
+  if(op==='lcm'&&n.length>=2)return{formula:'LCM=|a×b|÷GCD(a,b)',detail:'',steps:[`GCD=<code>${gcd(n[0],n[1])}</code>`,`LCM=<code>${lcmFn(n[0],n[1])}</code>`],answer:`LCM = ${lcmFn(n[0],n[1])}`};
+  if(op==='factorial'&&n.length>=1){const fn=factFn(n[0]);return{formula:'n!=n×(n−1)×...×1',detail:'',steps:[`${n[0]}!=<code>${fn}</code>`],answer:`${n[0]}! = ${fn}`};}
+  if(op==='perm'&&n.length>=2){return{formula:'P(n,r)=n!÷(n−r)!',detail:'',steps:[`P(${n[0]},${n[1]})=<code>${P(n[0],n[1])}</code>`],answer:`P(${n[0]},${n[1]}) = ${P(n[0],n[1])}`};}
+  if(op==='comb'&&n.length>=2){return{formula:'C(n,r)=n!÷(r!(n−r)!)',detail:'',steps:[`C(${n[0]},${n[1]})=<code>${C(n[0],n[1])}</code>`],answer:`C(${n[0]},${n[1]}) = ${C(n[0],n[1])}`};}
+
+  // ── GENERAL ───────────────────────────────────────────────────────────
+  try {
+    let expr=q.replace(/what is|calculate|find|compute|evaluate|the answer to/gi,'')
+              .replace(/x²/g,'x^2').replace(/²/g,'^2').replace(/³/g,'^3')
+              .replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').trim();
+    const res=math.evaluate(expr);
+    if(res!==undefined&&typeof res!=='function'){
+      const val=typeof res==='number'?+res.toFixed(8):res.toString();
+      return{formula:'Mathematical evaluation (BODMAS)',detail:'',steps:[`<code>${expr} = ${val}</code>`],answer:`= ${val}`};
+    }
+  } catch(e) {}
+  return null;
+}
+
+// ── BUILD HTML ────────────────────────────────────────────────────────────────
+function buildHTML(data) {
+  const steps = data.steps.map((s,i) => `
+    <div class="step sec-reveal" style="transition-delay:${i*0.08+0.2}s">
+      <div class="step-n">${i+1}</div>
+      <div class="step-body">${s}</div>
+    </div>`).join('');
+  const ld = data.steps.length*0.08+0.28;
+  return `
+    <div class="rs sec-reveal" style="transition-delay:0.02s">
+      <div class="sec-hdr"><div class="sec-dot" style="color:var(--p1);background:var(--p1)"></div>Formula</div>
+      <div class="formula-card">${data.formula}${data.detail?`<span class="formula-sub">${data.detail}</span>`:''}</div>
+    </div>
+    <div class="divider sec-reveal" style="transition-delay:0.1s"></div>
+    <div class="rs sec-reveal" style="transition-delay:0.12s">
+      <div class="sec-hdr"><div class="sec-dot" style="color:var(--blue);background:var(--blue)"></div>Procedure</div>
+      <div class="steps-list">${steps}</div>
+    </div>
+    <div class="divider sec-reveal" style="transition-delay:${ld}s"></div>
+    <div class="rs sec-reveal" style="transition-delay:${ld+0.07}s">
+      <div class="ans-card">
+        <div class="ans-check">✓</div>
+        <div><div class="ans-label">Answer</div><div class="ans-val">${data.answer}</div></div>
+      </div>
+    </div>`;
+}
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+let busy = false;
+
+function addMsg(role, html, isHTML=false) {
+  const chat = document.getElementById('chat');
+  document.getElementById('welcome')?.remove();
+  const wrap = document.createElement('div');
+  wrap.className = `msg-wrap ${role}`;
+  const lbl = document.createElement('div');
+  lbl.className = 'msg-label';
+  lbl.textContent = role==='user' ? 'You' : 'Axiom-1';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  if (isHTML) bub.innerHTML = html; else bub.textContent = html;
+  wrap.appendChild(lbl); wrap.appendChild(bub);
+  chat.insertBefore(wrap, document.getElementById('scrollEnd'));
+  scrollBot();
+  return bub;
+}
+
+function addThinking() {
+  const chat = document.getElementById('chat');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap bot thinking-wrap';
+  wrap.id = 'thinking';
+  wrap.innerHTML = `<div class="msg-label">Axiom-1</div><div class="thinking"><div class="t-dots"><div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div></div><div class="t-text">You Suck...</div></div>`;
+  chat.insertBefore(wrap, document.getElementById('scrollEnd'));
+  scrollBot();
+}
+
+function removeThinking() { document.getElementById('thinking')?.remove(); }
+function scrollBot() { setTimeout(()=>document.getElementById('scrollEnd').scrollIntoView({behavior:'smooth',block:'end'}),60); }
+
+function triggerReveal(container) {
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    container.querySelectorAll('.sec-reveal').forEach(el=>el.classList.add('show'));
+  }));
+}
+
+async function send() {
+  const inp = document.getElementById('inp');
+  const q = inp.value.trim();
+  if (!q||busy) return;
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+  inp.value = ''; resize(inp);
+  addMsg('user', q);
+  addThinking();
+  await new Promise(r=>setTimeout(r,520));
+  const result = solve(q);
+  removeThinking();
+  const bub = addMsg('bot','',true);
+  if (result) {
+    bub.innerHTML = buildHTML(result);
+    triggerReveal(bub);
+  } else {
+    try {
+      const expr=q.replace(/what is|calculate|find|compute|evaluate/gi,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').trim();
+      const r=math.evaluate(expr);
+      bub.innerHTML=buildHTML({formula:'Direct evaluation',detail:'',steps:[`<code>${expr} = ${r}</code>`],answer:`= ${r}`});
+      triggerReveal(bub);
+    } catch(e) {
+      bub.innerHTML=`<div style="font-size:12.5px;color:var(--text4);line-height:1.9;font-weight:300">
+        Couldn't parse that. Tap <strong>Formats</strong> in the sidebar to see all 60+ question formats.<br><br>
+        Quick examples:<br>
+        <code style="color:var(--p2);font-size:11.5px">Standard deviation\nClass: 0-10, 10-20, 20-30\nFrequency: 5, 8, 7</code><br><br>
+        <code style="color:var(--p2);font-size:11.5px">Matrix multiply\n[1,2;3,4] × [5,6;7,8]</code>
+      </div>`;
+    }
+  }
+  scrollBot();
+  busy=false;
+  document.getElementById('sendBtn').disabled=false;
+  inp.focus();
+}
+
+function onKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function resize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,130)+'px'; }
+function useChip(el) { document.getElementById('inp').value=el.textContent; resize(document.getElementById('inp')); document.getElementById('inp').focus(); }
+</script>
+</body>
+</html>
+
+
+
+</html>
+
+
+
+
+
+
+>
+
+
+
